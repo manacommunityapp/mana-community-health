@@ -10,12 +10,12 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         "com.manacommunity.common.security"
 })
 @EntityScan(basePackages = {
-        "com.manacommunity.health.model",
+        "com.manacommunity.health",
         "com.manacommunity.common.model",
         "com.manacommunity.common.user.model"
 })
 @EnableJpaRepositories(basePackages = {
-        "com.manacommunity.health.repository",
+        "com.manacommunity.health",
         "com.manacommunity.common.repository",
         "com.manacommunity.common.user.repository"
 })
