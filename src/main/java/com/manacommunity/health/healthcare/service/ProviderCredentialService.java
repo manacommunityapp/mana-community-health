@@ -1,5 +1,7 @@
 package com.manacommunity.health.healthcare.service;
 
+import com.manacommunity.common.exception.ResourceNotFoundException;
+import com.manacommunity.common.exception.UnauthorizedActionException;
 import com.manacommunity.health.healthcare.entity.ProviderCredential;
 import com.manacommunity.health.healthcare.repository.ProviderCredentialRepository;
 import lombok.RequiredArgsConstructor;
@@ -24,8 +26,12 @@ public class ProviderCredentialService {
     }
 
     @Transactional
-    public ProviderCredential verify(Long id, Long verifiedBy) {
-        ProviderCredential cred = repo.findById(id).orElseThrow();
+    public ProviderCredential verify(Long id, Long verifiedBy, Long communityId, boolean isSuperAdmin) {
+        ProviderCredential cred = repo.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Provider credential not found with id: " + id));
+        if (!isSuperAdmin && (communityId == null || !communityId.equals(cred.getCommunityId()))) {
+            throw new UnauthorizedActionException("Access denied: credential belongs to another community");
+        }
         cred.setVerified(true);
         cred.setVerifiedBy(verifiedBy);
         cred.setVerifiedAt(Instant.now());

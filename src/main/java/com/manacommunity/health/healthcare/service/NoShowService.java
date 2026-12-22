@@ -1,5 +1,7 @@
 package com.manacommunity.health.healthcare.service;
 
+import com.manacommunity.common.exception.ResourceNotFoundException;
+import com.manacommunity.common.exception.UnauthorizedActionException;
 import com.manacommunity.health.healthcare.entity.AppointmentNoShow;
 import com.manacommunity.health.healthcare.repository.AppointmentNoShowRepository;
 import lombok.RequiredArgsConstructor;
@@ -29,8 +31,12 @@ public class NoShowService {
     }
 
     @Transactional
-    public AppointmentNoShow waiveFee(Long id, Long reviewedBy, String reason) {
-        AppointmentNoShow ns = repo.findById(id).orElseThrow();
+    public AppointmentNoShow waiveFee(Long id, Long reviewedBy, String reason, Long communityId, boolean isSuperAdmin) {
+        AppointmentNoShow ns = repo.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("No-show record not found with id: " + id));
+        if (!isSuperAdmin && (communityId == null || !communityId.equals(ns.getCommunityId()))) {
+            throw new UnauthorizedActionException("Access denied: no-show record belongs to another community");
+        }
         ns.setFeeWaived(true);
         ns.setWaiverReason(reason);
         ns.setReviewedBy(reviewedBy);
