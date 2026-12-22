@@ -1,5 +1,7 @@
 package com.manacommunity.health.healthcare.service;
 
+import com.manacommunity.common.exception.ResourceNotFoundException;
+import com.manacommunity.common.exception.UnauthorizedActionException;
 import com.manacommunity.health.healthcare.entity.PrescriptionFollowup;
 import com.manacommunity.health.healthcare.repository.PrescriptionFollowupRepository;
 import com.manacommunity.health.privacy.HealthDataAccess;
@@ -26,8 +28,12 @@ public class PrescriptionFollowupService {
     }
 
     @Transactional
-    public PrescriptionFollowup markComplete(Long id) {
-        PrescriptionFollowup f = repo.findById(id).orElseThrow();
+    public PrescriptionFollowup markComplete(Long id, Long communityId, boolean isSuperAdmin) {
+        PrescriptionFollowup f = repo.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Follow-up not found with id: " + id));
+        if (!isSuperAdmin && (communityId == null || !communityId.equals(f.getCommunityId()))) {
+            throw new UnauthorizedActionException("Access denied: follow-up belongs to another community");
+        }
         f.setCompleted(true);
         f.setCompletedAt(Instant.now());
         return repo.save(f);

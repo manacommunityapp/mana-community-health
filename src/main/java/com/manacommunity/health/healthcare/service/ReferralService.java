@@ -1,5 +1,7 @@
 package com.manacommunity.health.healthcare.service;
 
+import com.manacommunity.common.exception.ResourceNotFoundException;
+import com.manacommunity.common.exception.UnauthorizedActionException;
 import com.manacommunity.health.healthcare.entity.Referral;
 import com.manacommunity.health.healthcare.repository.ReferralRepository;
 import com.manacommunity.health.privacy.HealthDataAccess;
@@ -23,8 +25,8 @@ public class ReferralService {
     }
 
     @Transactional
-    public Referral markAppointmentBooked(Long id, LocalDate appointmentDate) {
-        Referral r = repo.findById(id).orElseThrow();
+    public Referral markAppointmentBooked(Long id, LocalDate appointmentDate, Long communityId, boolean isSuperAdmin) {
+        Referral r = findAuthorizedReferral(id, communityId, isSuperAdmin);
         r.setAppointmentBooked(true);
         r.setAppointmentDate(appointmentDate);
         r.setStatus("APPOINTMENT_BOOKED");
@@ -33,13 +35,23 @@ public class ReferralService {
     }
 
     @Transactional
-    public Referral updateOutcome(Long id, String outcomeNotes, String feedbackToReferrer, String status) {
-        Referral r = repo.findById(id).orElseThrow();
+    public Referral updateOutcome(Long id, String outcomeNotes, String feedbackToReferrer, String status,
+                                  Long communityId, boolean isSuperAdmin) {
+        Referral r = findAuthorizedReferral(id, communityId, isSuperAdmin);
         r.setOutcomeNotes(outcomeNotes);
         r.setFeedbackToReferrer(feedbackToReferrer);
         r.setStatus(status);
         r.setUpdatedAt(Instant.now());
         return repo.save(r);
+    }
+
+    private Referral findAuthorizedReferral(Long id, Long communityId, boolean isSuperAdmin) {
+        Referral r = repo.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Referral not found with id: " + id));
+        if (!isSuperAdmin && (communityId == null || !communityId.equals(r.getCommunityId()))) {
+            throw new UnauthorizedActionException("Access denied: referral belongs to another community");
+        }
+        return r;
     }
 
     @HealthDataAccess(recordType = "REFERRAL", purpose = "COMMUNITY_VIEW")

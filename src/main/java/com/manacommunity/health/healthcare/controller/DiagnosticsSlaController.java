@@ -5,6 +5,7 @@ import com.manacommunity.health.healthcare.service.DiagnosticsSlaService;
 import com.manacommunity.common.user.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
@@ -12,10 +13,16 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/healthcare/diagnostics-sla")
+@PreAuthorize("hasAnyRole('DOCTOR','ADMIN','COMMUNITY_ADMIN','SUPER_ADMIN','LAB_TECH','CLINIC_STAFF')")
 @RequiredArgsConstructor
 public class DiagnosticsSlaController {
 
     private final DiagnosticsSlaService slaService;
+
+    private static boolean isSuperAdmin(UserPrincipal p) {
+        return p != null && p.getAuthorities() != null && p.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_SUPER_ADMIN".equals(a.getAuthority()));
+    }
 
     @PostMapping
     public ResponseEntity<DiagnosticsSla> create(
@@ -26,15 +33,20 @@ public class DiagnosticsSlaController {
     }
 
     @PutMapping("/{id}/delivered")
-    public ResponseEntity<DiagnosticsSla> markDelivered(@PathVariable Long id) {
-        return ResponseEntity.ok(slaService.markReportDelivered(id));
+    public ResponseEntity<DiagnosticsSla> markDelivered(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(slaService.markReportDelivered(
+                id, principal.getCommunityId(), isSuperAdmin(principal)));
     }
 
     @PutMapping("/{id}/escalate")
     public ResponseEntity<DiagnosticsSla> escalate(
             @PathVariable Long id,
-            @RequestBody Map<String, String> body) {
-        return ResponseEntity.ok(slaService.escalate(id, body.get("notes")));
+            @RequestBody Map<String, String> body,
+            @AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(slaService.escalate(
+                id, body.get("notes"), principal.getCommunityId(), isSuperAdmin(principal)));
     }
 
     @GetMapping

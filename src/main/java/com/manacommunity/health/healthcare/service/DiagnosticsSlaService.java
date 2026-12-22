@@ -1,5 +1,7 @@
 package com.manacommunity.health.healthcare.service;
 
+import com.manacommunity.common.exception.ResourceNotFoundException;
+import com.manacommunity.common.exception.UnauthorizedActionException;
 import com.manacommunity.health.healthcare.entity.DiagnosticsSla;
 import com.manacommunity.health.healthcare.repository.DiagnosticsSlaRepository;
 import lombok.RequiredArgsConstructor;
@@ -23,19 +25,28 @@ public class DiagnosticsSlaService {
     }
 
     @Transactional
-    public DiagnosticsSla markReportDelivered(Long id) {
-        DiagnosticsSla sla = repo.findById(id).orElseThrow();
+    public DiagnosticsSla markReportDelivered(Long id, Long communityId, boolean isSuperAdmin) {
+        DiagnosticsSla sla = findAuthorized(id, communityId, isSuperAdmin);
         sla.setReportDeliveredAt(Instant.now());
         return repo.save(sla);
     }
 
     @Transactional
-    public DiagnosticsSla escalate(Long id, String notes) {
-        DiagnosticsSla sla = repo.findById(id).orElseThrow();
+    public DiagnosticsSla escalate(Long id, String notes, Long communityId, boolean isSuperAdmin) {
+        DiagnosticsSla sla = findAuthorized(id, communityId, isSuperAdmin);
         sla.setEscalated(true);
         sla.setEscalatedAt(Instant.now());
         if (notes != null) sla.setNotes(notes);
         return repo.save(sla);
+    }
+
+    private DiagnosticsSla findAuthorized(Long id, Long communityId, boolean isSuperAdmin) {
+        DiagnosticsSla sla = repo.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Diagnostics SLA not found with id: " + id));
+        if (!isSuperAdmin && (communityId == null || !communityId.equals(sla.getCommunityId()))) {
+            throw new UnauthorizedActionException("Access denied: diagnostics SLA belongs to another community");
+        }
+        return sla;
     }
 
     public List<DiagnosticsSla> getByCommunity(Long communityId) {
