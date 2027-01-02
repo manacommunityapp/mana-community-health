@@ -12,7 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/healthcare/diagnostics-sla")
+@RequestMapping({"/api/healthcare/diagnostics-sla", "/api/healthcare/diagnostics"})
 @PreAuthorize("hasAnyRole('DOCTOR','ADMIN','COMMUNITY_ADMIN','SUPER_ADMIN','LAB_TECH','CLINIC_STAFF')")
 @RequiredArgsConstructor
 public class DiagnosticsSlaController {

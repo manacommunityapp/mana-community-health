@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/healthcare/caregiver-consents")
+@RequestMapping({"/api/healthcare/caregiver-consents", "/api/healthcare/caregiver-consent"})
 @PreAuthorize("isAuthenticated()")
 @RequiredArgsConstructor
 public class CaregiverConsentController {
